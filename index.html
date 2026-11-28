@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Dino Run — Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6ead2;
+        --bg-2: #efdcba;
+        --panel: #fffaf0;
+        --ink: #33302a;
+        --ink-soft: #6f6350;
+        --accent: #e07b39;
+        --accent-dark: #c25e1e;
+        --green: #2f9e44;
+        --line: #e3d3ae;
+        --shadow: 0 18px 40px rgba(120, 84, 30, .18), 0 3px 10px rgba(120, 84, 30, .12);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1c1610;
+          --bg-2: #241b12;
+          --panel: #2b2115;
+          --ink: #f3e9d5;
+          --ink-soft: #c4b294;
+          --accent: #f08c4a;
+          --accent-dark: #e07b39;
+          --green: #4cc263;
+          --line: #453723;
+          --shadow: 0 18px 40px rgba(0, 0, 0, .45), 0 3px 10px rgba(0, 0, 0, .35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background:
+          radial-gradient(1100px 480px at 85% -10%, rgba(255, 196, 86, .35), transparent 60%),
+          linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+        color: var(--ink);
+        min-height: 100vh;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 18px 16px 40px;
+      }
+
+      /* ---------- Header ---------- */
+      header.top {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+      .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 42px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        color: var(--ink);
+        font-weight: 600;
+        font-size: 14px;
+        text-decoration: none;
+        box-shadow: 0 2px 8px rgba(120, 84, 30, .10);
+        transition: transform .15s ease, box-shadow .15s ease;
+      }
+      .back-link:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(120, 84, 30, .16); }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-left: auto;
+      }
+      .brand-badge {
+        width: 46px; height: 46px;
+        border-radius: 14px;
+        background: linear-gradient(160deg, #ffd98a, #f2a950);
+        display: grid; place-items: center;
+        box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 6px 14px rgba(214, 138, 44, .35);
+        flex: none;
+      }
+      h1.title {
+        font-family: "Orbitron", "Inter", system-ui, sans-serif;
+        font-weight: 900;
+        font-size: clamp(26px, 5.4vw, 40px);
+        letter-spacing: .06em;
+        margin: 0;
+        line-height: 1;
+        color: var(--ink);
+      }
+      h1.title .run { color: var(--accent); }
+      .tagline {
+        margin: 3px 0 0;
+        font-size: 13px;
+        color: var(--ink-soft);
+        font-weight: 500;
+      }
+
+      /* ---------- Stage card ---------- */
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+        padding: 14px;
+      }
+      .hud {
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .stat {
+        flex: 1 1 130px;
+        background: linear-gradient(180deg, rgba(255, 214, 140, .28), rgba(255, 214, 140, .08));
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 8px 14px 9px;
+        min-width: 0;
+      }
+      .stat .label {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+      .stat .value {
+        font-family: "Orbitron", "Inter", system-ui, sans-serif;
+        font-weight: 700;
+        font-size: clamp(22px, 5vw, 30px);
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat .value.flash { animation: scoreFlash .55s ease; }
+      @keyframes scoreFlash {
+        0% { color: var(--accent); transform: scale(1.14); }
+        100% { color: var(--ink); transform: scale(1); }
+      }
+      .icon-btn {
+        flex: none;
+        width: 52px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+        cursor: pointer;
+        display: grid; place-items: center;
+        min-height: 52px;
+        transition: background .15s ease, transform .15s ease;
+      }
+      .icon-btn:hover { transform: translateY(-1px); }
+      .icon-btn:active { transform: translateY(0); }
+      .icon-btn svg { width: 24px; height: 24px; }
+
+      .stage {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid rgba(120, 84, 30, .25);
+        background: #bfe6fb;
+        line-height: 0;
+      }
+      canvas#game {
+        display: block;
+        width: 100%;
+        height: auto;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      /* ---------- Overlays ---------- */
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        text-align: center;
+        padding: 18px;
+        line-height: 1.45;
+        background: linear-gradient(180deg, rgba(255, 250, 238, .30), rgba(255, 250, 238, .72));
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+      }
+      .overlay[hidden] { display: none; }
+      .overlay .big {
+        font-family: "Orbitron", "Inter", system-ui, sans-serif;
+        font-weight: 900;
+        letter-spacing: .05em;
+        font-size: clamp(24px, 6vw, 40px);
+        margin: 0;
+        color: #33302a;
+        text-shadow: 0 2px 0 rgba(255,255,255,.6);
+      }
+      .overlay .big .run { color: var(--accent-dark); }
+      .overlay p { margin: 0; color: #57503f; font-size: 14.5px; font-weight: 500; max-width: 430px; }
+      .overlay .final {
+        font-family: "Orbitron", "Inter", system-ui, sans-serif;
+        font-size: clamp(15px, 3.6vw, 19px);
+        font-weight: 700;
+        color: #33302a;
+      }
+      .overlay .final b { color: var(--accent-dark); }
+      .newbest {
+        display: inline-block;
+        background: var(--green);
+        color: #fff;
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: .08em;
+        padding: 4px 12px;
+        border-radius: 999px;
+        text-transform: uppercase;
+      }
+      .btn-primary {
+        font-family: "Inter", system-ui, sans-serif;
+        font-weight: 700;
+        font-size: 16px;
+        color: #fff;
+        background: linear-gradient(180deg, #f08c4a, #e07b39);
+        border: none;
+        border-radius: 999px;
+        padding: 13px 34px;
+        min-height: 50px;
+        cursor: pointer;
+        box-shadow: 0 8px 20px rgba(224, 123, 57, .42), inset 0 -3px 0 rgba(0,0,0,.15);
+        transition: transform .15s ease, box-shadow .15s ease;
+        margin-top: 4px;
+      }
+      .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(224, 123, 57, .48), inset 0 -3px 0 rgba(0,0,0,.15); }
+      .btn-primary:active { transform: translateY(0); }
+      .keys-hint { font-size: 12.5px; color: #7a6f57; }
+      .keys-hint kbd {
+        font-family: "Inter", system-ui, sans-serif;
+        font-weight: 700;
+        background: #fffdf6;
+        border: 1px solid #d8c69a;
+        border-bottom-width: 3px;
+        border-radius: 6px;
+        padding: 1px 7px;
+        font-size: 12px;
+        color: #4c4636;
+      }
+
+      /* ---------- Touch controls ---------- */
+      .touch-controls {
+        display: none;
+        gap: 12px;
+        margin-top: 12px;
+      }
+      @media (pointer: coarse) {
+        .touch-controls { display: flex; }
+      }
+      .touch-btn {
+        flex: 1;
+        min-height: 62px;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: linear-gradient(180deg, rgba(255, 214, 140, .30), rgba(255, 214, 140, .10));
+        color: var(--ink);
+        font-family: "Inter", system-ui, sans-serif;
+        font-weight: 700;
+        font-size: 15px;
+        letter-spacing: .06em;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .touch-btn svg { width: 22px; height: 22px; flex: none; }
+      .touch-btn.pressed { background: var(--accent); color: #fff; }
+
+      /* ---------- How to play ---------- */
+      .howto {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-top: 14px;
+      }
+      @media (max-width: 640px) {
+        .howto { grid-template-columns: 1fr; }
+      }
+      .how {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 14px 16px;
+        background: linear-gradient(180deg, rgba(255, 214, 140, .18), transparent);
+      }
+      .how .ic {
+        width: 40px; height: 40px;
+        border-radius: 12px;
+        display: grid; place-items: center;
+        margin-bottom: 9px;
+        color: #fff;
+      }
+      .how .ic svg { width: 22px; height: 22px; }
+      .how h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
+      .how p { margin: 0; font-size: 13.5px; color: var(--ink-soft); line-height: 1.5; }
+      .ic-jump { background: linear-gradient(160deg, #f2a950, #e07b39); }
+      .ic-duck { background: linear-gradient(160deg, #57b368, #2f9e44); }
+      .ic-score { background: linear-gradient(160deg, #5aa9e6, #3578b8); }
+
+      footer.note {
+        margin-top: 18px;
+        text-align: center;
+        font-size: 12.5px;
+        color: var(--ink-soft);
+      }
+      @media (max-width: 560px) {
+        .wrap { padding: 14px 10px 32px; }
+        .card { padding: 10px; border-radius: 18px; }
+        .hud { flex-wrap: nowrap; gap: 8px; }
+        .stat { padding: 7px 10px 8px; border-radius: 12px; }
+        .stat .label { font-size: 9.5px; letter-spacing: .08em; white-space: nowrap; }
+        .stat .value { font-size: 21px; }
+        .icon-btn { width: 46px; min-height: 46px; border-radius: 12px; }
+        /* Compact overlays so everything fits the short phone stage */
+        .overlay { padding: 8px 12px; gap: 6px; }
+        .overlay .big { font-size: 21px; }
+        .overlay .desc { display: none; }
+        .overlay .keys-hint { display: none; }
+        .overlay .final { font-size: 14px; }
+        .overlay .btn-primary { min-height: 44px; padding: 10px 26px; font-size: 15px; margin-top: 2px; }
+        .newbest { font-size: 10.5px; padding: 3px 10px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { animation: none !important; transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <a class="back-link" href="https://vibecodingtry.github.io/game-hub/" aria-label="Kembali ke semua game">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          Semua Game
+        </a>
+        <div class="brand">
+          <div class="brand-badge" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <path d="M24 44V22" stroke="#2f7d3c" stroke-width="5" stroke-linecap="round"/>
+              <path d="M24 30c-6 0-9-4-9-9" stroke="#2f7d3c" stroke-width="5" stroke-linecap="round"/>
+              <path d="M24 26c6 0 9-4 9-9" stroke="#2f7d3c" stroke-width="5" stroke-linecap="round"/>
+              <path d="M15 21c0-5 3-8 3-13M33 17c0-5 3-7 3-11" stroke="#2f7d3c" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="24" cy="45" rx="13" ry="2.4" fill="#c98d3d"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="title">DINO <span class="run">RUN</span></h1>
+            <p class="tagline">Lari sejauh mungkin di gurun — lompat kaktus, tunduk dari burung!</p>
+          </div>
+        </div>
+      </header>
+
+      <section class="card" aria-label="Arena permainan Dino Run">
+        <div class="hud">
+          <div class="stat">
+            <div class="label">Skor</div>
+            <div class="value" id="scoreValue">0000</div>
+          </div>
+          <div class="stat">
+            <div class="label">Skor Tertinggi</div>
+            <div class="value" id="bestValue">0000</div>
+          </div>
+          <button class="icon-btn" id="soundBtn" type="button" aria-label="Matikan suara" aria-pressed="true">
+            <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.2 6a9 9 0 0 1 0 12"/></svg>
+            <svg id="soundOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9l6 6M22 9l-6 6"/></svg>
+          </button>
+        </div>
+
+        <div class="stage" id="stage">
+          <canvas id="game" width="960" height="320" aria-label="Permainan Dino Run. Tekan spasi atau ketuk untuk melompat."></canvas>
+
+          <div class="overlay" id="startOverlay">
+            <p class="big">DINO <span class="run">RUN</span></p>
+            <p class="desc">Dino kecil berlari di gurun yang panas. Lompat melewati kaktus dan menunduk saat burung terbang rendah — makin jauh, makin cepat!</p>
+            <button class="btn-primary" id="startBtn" type="button">Mulai Main</button>
+            <p class="keys-hint"><kbd>Spasi</kbd> / <kbd>&uarr;</kbd> lompat &nbsp;&middot;&nbsp; <kbd>&darr;</kbd> menunduk &nbsp;&middot;&nbsp; di HP: ketuk layar</p>
+          </div>
+
+          <div class="overlay" id="overOverlay" hidden>
+            <p class="big">GAME <span class="run">OVER</span></p>
+            <span class="newbest" id="newBestBadge" hidden>Rekor Baru!</span>
+            <p class="final">Skor kamu: <b id="finalScore">0</b> &nbsp;&middot;&nbsp; Terbaik: <b id="finalBest">0</b></p>
+            <button class="btn-primary" id="againBtn" type="button">Main Lagi</button>
+            <p class="keys-hint">atau tekan <kbd>Spasi</kbd> untuk lari lagi</p>
+          </div>
+        </div>
+
+        <div class="touch-controls" aria-hidden="false">
+          <button class="touch-btn" id="duckBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v13M6 12l6 6 6-6"/></svg>
+            TUNDUK
+          </button>
+          <button class="touch-btn" id="jumpBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V7M6 12l6-6 6 6"/></svg>
+            LOMPAT
+          </button>
+        </div>
+      </section>
+
+      <section class="howto" aria-label="Cara bermain">
+        <div class="how">
+          <div class="ic ic-jump">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V8M6 13l6-6 6 6"/><path d="M4 3.5h16" opacity=".65"/></svg>
+          </div>
+          <h3>Lompat Kaktus</h3>
+          <p>Tekan <b>Spasi</b>, <b>panah atas</b>, atau ketuk layar untuk melompat. Kaktus datang sendiri-sendiri atau berkelompok — atur waktu lompatanmu.</p>
+        </div>
+        <div class="how">
+          <div class="ic ic-duck">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6"/><path d="M4 20.5h16" opacity=".65"/></svg>
+          </div>
+          <h3>Tunduk dari Burung</h3>
+          <p>Tahan <b>panah bawah</b> untuk menunduk saat burung terbang setinggi kepala. Menunduk di udara juga membuat dino jatuh lebih cepat.</p>
+        </div>
+        <div class="how">
+          <div class="ic ic-score">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.5 5.6 6 .7-4.4 4.1 1.2 5.9L12 16.4 6.7 19.3 7.9 13.4 3.5 9.3l6-.7L12 3z"/></svg>
+          </div>
+          <h3>Kecepatan Naik</h3>
+          <p>Skor bertambah seiring jarak. Setiap 100 poin ada kilatan pencapaian — dan lari dino makin kencang. Skor tertinggi tersimpan otomatis.</p>
+        </div>
+      </section>
+
+      <footer class="note">Satu file HTML — bisa dimainkan langsung di browser HP maupun komputer.</footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ================= Setup ================= */
+        var W = 960, H = 320;
+        var GROUND_Y = 268;              // y of the ground surface line
+        var canvas = document.getElementById("game");
+        var ctx = canvas.getContext("2d");
+        var stageEl = document.getElementById("stage");
+
+        // Crisp rendering on retina screens. On narrow (phone) screens the
+        // stage gets a taller sky so the overlays have room to breathe.
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        function fitCanvas() {
+          var w = stageEl.clientWidth || W;
+          H = w < 560 ? 400 : 320;
+          GROUND_Y = H - 52;
+          canvas.width = W * dpr;
+          canvas.height = H * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        fitCanvas();
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(fitCanvas, 120);
+        });
+
+        var scoreEl = document.getElementById("scoreValue");
+        var bestEl = document.getElementById("bestValue");
+        var startOverlay = document.getElementById("startOverlay");
+        var overOverlay = document.getElementById("overOverlay");
+        var finalScoreEl = document.getElementById("finalScore");
+        var finalBestEl = document.getElementById("finalBest");
+        var newBestBadge = document.getElementById("newBestBadge");
+
+        function loadBest() {
+          try {
+            var v = parseInt(window.localStorage.getItem("dino-best"), 10);
+            return isNaN(v) ? 0 : v;
+          } catch (e) { return 0; }
+        }
+        function saveBest(v) {
+          try { window.localStorage.setItem("dino-best", String(v)); } catch (e) {}
+        }
+        var best = loadBest();
+
+        function pad(n) {
+          var s = String(Math.floor(n));
+          while (s.length < 4) s = "0" + s;
+          return s;
+        }
+        function renderHud() {
+          scoreEl.textContent = pad(score);
+          bestEl.textContent = pad(best);
+        }
+
+        /* ================= Sound (tiny WebAudio blips) ================= */
+        var audioCtx = null, soundOn = true;
+        function ensureAudio() {
+          if (!audioCtx) {
+            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+          }
+          if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
+        }
+        function blip(freqFrom, freqTo, dur, type, vol) {
+          if (!soundOn || !audioCtx) return;
+          var t = audioCtx.currentTime;
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = type || "square";
+          osc.frequency.setValueAtTime(freqFrom, t);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(freqTo, 1), t + dur);
+          gain.gain.setValueAtTime(vol || 0.05, t);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(t); osc.stop(t + dur + 0.02);
+        }
+        function sndJump() { blip(320, 720, 0.14, "square", 0.045); }
+        function sndMile() { blip(880, 880, 0.07, "square", 0.05); setTimeout(function () { blip(1320, 1320, 0.1, "square", 0.05); }, 75); }
+        function sndCrash() { blip(220, 55, 0.32, "sawtooth", 0.07); }
+
+        var soundBtn = document.getElementById("soundBtn");
+        soundBtn.addEventListener("click", function () {
+          soundOn = !soundOn;
+          document.getElementById("soundOnIcon").style.display = soundOn ? "" : "none";
+          document.getElementById("soundOffIcon").style.display = soundOn ? "none" : "";
+          soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+          soundBtn.setAttribute("aria-label", soundOn ? "Matikan suara" : "Nyalakan suara");
+          if (soundOn) { ensureAudio(); sndMile(); }
+        });
+
+        /* ================= Game state ================= */
+        var STATE = { READY: 0, PLAYING: 1, OVER: 2 };
+        var state = STATE.READY;
+
+        var GRAVITY = 3000;
+        var JUMP_VEL = -1060;
+
+        var dino = {
+          x: 74,
+          y: 0,            // height above ground
+          vy: 0,
+          ducking: false,
+          get w() { return this.ducking ? 80 : 58; },
+          get h() { return this.ducking ? 42 : 68; }
+        };
+
+        var obstacles = [];   // {kind:'cactus'|'bird', x, w, h, alt, variant, flapSeed}
+        var clouds = [];
+        var dust = [];        // {x,y,r,life,maxLife,vx,vy}
+        var floaters = [];    // milestone texts {x,y,text,life}
+        var dist = 0;
+        var score = 0;
+        var lastMilestone = 0;
+        var speed = 0;
+        var nextGap = 0;      // distance until next obstacle spawn
+        var runPhase = 0;
+        var deadTilt = 0;
+
+        function baseSpeed() { return Math.min(400 + score * 0.85, 980); }
+
+        function resetGame() {
+          obstacles = [];
+          dust = [];
+          floaters = [];
+          dist = 0;
+          score = 0;
+          lastMilestone = 0;
+          speed = baseSpeed();
+          dino.y = 0; dino.vy = 0; dino.ducking = false;
+          deadTilt = 0;
+          nextGap = 480;
+          renderHud();
+        }
+
+        function initClouds() {
+          clouds = [];
+          for (var i = 0; i < 6; i++) {
+            clouds.push({
+              x: Math.random() * (W + 200) - 100,
+              y: 26 + Math.random() * 78,
+              s: 0.55 + Math.random() * 0.85,
+              drift: 6 + Math.random() * 10
+            });
+          }
+        }
+        initClouds();
+
+        /* ================= Spawning ================= */
+        function spawnObstacle() {
+          var r = Math.random();
+          // Birds appear once the run is underway
+          if (score > 120 && r < 0.30) {
+            var high = Math.random() < 0.55;
+            obstacles.push({
+              kind: "bird",
+              x: W + 70,
+              w: 56, h: 30,
+              alt: high ? 52 : 10,          // height of bird bottom above ground
+              flapSeed: Math.random() * Math.PI * 2
+            });
+          } else {
+            var large = Math.random() < 0.42;
+            var count = 1;
+            var cr = Math.random();
+            if (cr > 0.62) count = 2;
+            if (cr > 0.88 && score > 250) count = 3;
+            var cw = large ? 30 : 22;
+            obstacles.push({
+              kind: "cactus",
+              x: W + 60,
+              w: cw * count + (count - 1) * 6,
+              h: large ? 66 : 46,
+              unitW: cw,
+              count: count,
+              large: large
+            });
+          }
+          // Gap shrinks slightly as speed grows, but always stays fair
+          nextGap = 400 + Math.random() * 380 + speed * 0.42;
+        }
+
+        /* ================= Actions ================= */
+        function startGame() {
+          ensureAudio();
+          resetGame();
+          state = STATE.PLAYING;
+          startOverlay.hidden = true;
+          overOverlay.hidden = true;
+        }
+        function jump() {
+          if (state === STATE.READY) { startGame(); return; }
+          if (state === STATE.OVER) { return; }
+          if (dino.y === 0) {
+            dino.vy = JUMP_VEL;
+            dino.ducking = false;
+            sndJump();
+          }
+        }
+        function setDuck(on) {
+          if (state !== STATE.PLAYING) return;
+          dino.ducking = on;
+        }
+        function gameOver() {
+          state = STATE.OVER;
+          sndCrash();
+          var isNewBest = score > best;
+          if (isNewBest) { best = Math.floor(score); saveBest(best); }
+          renderHud();
+          finalScoreEl.textContent = Math.floor(score);
+          finalBestEl.textContent = best;
+          newBestBadge.hidden = !isNewBest;
+          overOverlay.hidden = false;
+        }
+
+        /* ================= Update ================= */
+        function update(dt) {
+          // Clouds always drift (even on the start screen, for a living scene)
+          for (var i = 0; i < clouds.length; i++) {
+            var c = clouds[i];
+            c.x -= (c.drift + (state === STATE.PLAYING ? speed * 0.06 : 4)) * dt;
+            if (c.x < -130) { c.x = W + 60 + Math.random() * 80; c.y = 24 + Math.random() * 80; }
+          }
+          if (state !== STATE.PLAYING) return;
+
+          speed = baseSpeed();
+          dist += speed * dt;
+          runPhase += speed * dt * 0.055;
+          score = Math.floor(dist / 22);
+
+          // Milestone flash every 100 points
+          var mile = Math.floor(score / 100);
+          if (mile > lastMilestone) {
+            lastMilestone = mile;
+            scoreEl.classList.remove("flash");
+            void scoreEl.offsetWidth;
+            scoreEl.classList.add("flash");
+            floaters.push({ x: dino.x + 130, y: 92, text: String(mile * 100) + "!", life: 1 });
+            sndMile();
+          }
+          renderHud();
+
+          // Dino physics
+          var grav = GRAVITY * (dino.ducking && dino.y > 0 ? 3.1 : 1);
+          dino.vy += grav * dt;
+          dino.y -= dino.vy * dt;
+          if (dino.y <= 0) { dino.y = 0; dino.vy = 0; }
+
+          // Dust puffs while running on the ground
+          if (dino.y === 0 && Math.random() < 0.55) {
+            dust.push({
+              x: dino.x + 6 + Math.random() * 10,
+              y: GROUND_Y - 2 - Math.random() * 4,
+              r: 2.5 + Math.random() * 3.5,
+              life: 0, maxLife: 0.45 + Math.random() * 0.3,
+              vx: -speed * (0.25 + Math.random() * 0.25),
+              vy: -14 - Math.random() * 22
+            });
+          }
+          for (var d = dust.length - 1; d >= 0; d--) {
+            var p = dust[d];
+            p.life += dt;
+            p.x += p.vx * dt; p.y += p.vy * dt; p.r += 9 * dt;
+            if (p.life >= p.maxLife) dust.splice(d, 1);
+          }
+          for (var f = floaters.length - 1; f >= 0; f--) {
+            floaters[f].life -= dt * 0.9;
+            floaters[f].y -= 26 * dt;
+            if (floaters[f].life <= 0) floaters.splice(f, 1);
+          }
+
+          // Spawn obstacles by distance
+          nextGap -= speed * dt;
+          if (nextGap <= 0) spawnObstacle();
+
+          // Move obstacles + collide
+          var dBox = dinoBox();
+          for (var o = obstacles.length - 1; o >= 0; o--) {
+            var ob = obstacles[o];
+            ob.x -= speed * dt;
+            if (ob.x + ob.w < -80) { obstacles.splice(o, 1); continue; }
+            var oBox = obstacleBox(ob);
+            if (boxesOverlap(dBox, oBox)) { gameOver(); return; }
+          }
+        }
+
+        function dinoBox() {
+          var insetX = 7, insetTop = 5, insetBottom = 2;
+          return {
+            x: dino.x + insetX,
+            y: GROUND_Y - dino.y - dino.h + insetTop,
+            w: dino.w - insetX * 2,
+            h: dino.h - insetTop - insetBottom
+          };
+        }
+        function obstacleBox(ob) {
+          if (ob.kind === "cactus") {
+            return { x: ob.x + 4, y: GROUND_Y - ob.h + 3, w: ob.w - 8, h: ob.h - 3 };
+          }
+          // bird: alt = bottom height above ground
+          return { x: ob.x + 6, y: GROUND_Y - ob.alt - ob.h + 4, w: ob.w - 12, h: ob.h - 8 };
+        }
+        function boxesOverlap(a, b) {
+          return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+        }
+
+        /* ================= Drawing ================= */
+        function rr(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+
+        function drawSky() {
+          var g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, "#a5dcf7");
+          g.addColorStop(0.55, "#d8f0fb");
+          g.addColorStop(1, "#fdf3d8");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        function drawSun() {
+          var sx = W - 118, sy = 56;
+          var glow = ctx.createRadialGradient(sx, sy, 8, sx, sy, 74);
+          glow.addColorStop(0, "rgba(255, 214, 92, .55)");
+          glow.addColorStop(1, "rgba(255, 214, 92, 0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(sx, sy, 74, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffd54f";
+          ctx.beginPath(); ctx.arc(sx, sy, 30, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffe082";
+          ctx.beginPath(); ctx.arc(sx - 6, sy - 6, 22, 0, Math.PI * 2); ctx.fill();
+        }
+
+        function drawCloud(c) {
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.scale(c.s, c.s);
+          ctx.fillStyle = "rgba(255,255,255,.92)";
+          ctx.beginPath();
+          ctx.arc(0, 0, 17, 0, Math.PI * 2);
+          ctx.arc(20, -6, 22, 0, Math.PI * 2);
+          ctx.arc(44, 0, 16, 0, Math.PI * 2);
+          ctx.arc(22, 7, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawDunes() {
+          // far dunes
+          ctx.fillStyle = "#f3d9a4";
+          ctx.beginPath();
+          ctx.moveTo(0, GROUND_Y);
+          var off1 = (dist * 0.18) % 480;
+          for (var x = -480; x <= W + 480; x += 480) {
+            ctx.quadraticCurveTo(x + 120 - off1 + 480 - 480, GROUND_Y - 64, x + 240 - off1 + 240, GROUND_Y);
+            ctx.quadraticCurveTo(x + 360 - off1 + 120, GROUND_Y - 40, x + 480 - off1, GROUND_Y);
+          }
+          ctx.lineTo(W, GROUND_Y); ctx.closePath(); ctx.fill();
+          // near dunes
+          ctx.fillStyle = "#eed096";
+          ctx.beginPath();
+          ctx.moveTo(0, GROUND_Y);
+          var off2 = (dist * 0.38) % 360;
+          for (var x2 = -360; x2 <= W + 360; x2 += 360) {
+            ctx.quadraticCurveTo(x2 + 90 - off2, GROUND_Y - 34, x2 + 180 - off2, GROUND_Y);
+            ctx.quadraticCurveTo(x2 + 270 - off2, GROUND_Y - 20, x2 + 360 - off2, GROUND_Y);
+          }
+          ctx.lineTo(W, GROUND_Y); ctx.closePath(); ctx.fill();
+        }
+
+        function drawGround() {
+          ctx.fillStyle = "#e8c687";
+          ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+          ctx.fillStyle = "#d9ae62";
+          ctx.fillRect(0, GROUND_Y, W, 4);
+          // moving dashes & pebbles
+          ctx.fillStyle = "rgba(160, 116, 52, .55)";
+          var off = dist % 56;
+          for (var x = -56 + (56 - off); x < W; x += 56) {
+            ctx.fillRect(x, GROUND_Y + 16, 22, 3);
+          }
+          ctx.fillStyle = "rgba(160, 116, 52, .35)";
+          var off2 = (dist * 1.0) % 92;
+          for (var x2 = -92 + (92 - off2); x2 < W; x2 += 92) {
+            ctx.beginPath(); ctx.arc(x2 + 30, GROUND_Y + 34, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x2 + 58, GROUND_Y + 42, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        function drawCactus(ob) {
+          var baseY = GROUND_Y;
+          ctx.fillStyle = "#2f9e44";
+          ctx.strokeStyle = "#2f9e44";
+          for (var i = 0; i < ob.count; i++) {
+            var cx = ob.x + i * (ob.unitW + 6);
+            var cw = ob.unitW, ch = ob.h;
+            // main trunk
+          ctx.fillStyle = "#2f9e44";
+            rr(cx, baseY - ch, cw, ch, cw / 2); ctx.fill();
+            // arms
+            ctx.lineWidth = cw * 0.34;
+            ctx.lineCap = "round";
+            var armY = baseY - ch * 0.58;
+            ctx.beginPath();
+            ctx.moveTo(cx + 2, armY + 12);
+            ctx.lineTo(cx - cw * 0.42, armY + 12);
+            ctx.lineTo(cx - cw * 0.42, armY - 8);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(cx + cw - 2, armY + 4);
+            ctx.lineTo(cx + cw + cw * 0.42, armY + 4);
+            ctx.lineTo(cx + cw + cw * 0.42, armY - 14);
+            ctx.stroke();
+            // lighter spine stripe
+            ctx.fillStyle = "rgba(255,255,255,.20)";
+            rr(cx + cw * 0.38, baseY - ch + 6, cw * 0.18, ch - 12, 3); ctx.fill();
+            ctx.fillStyle = "#2f9e44";
+          }
+          // little flower on top of the first trunk sometimes
+          if (ob.large) {
+            ctx.fillStyle = "#ff8fab";
+            var fx = ob.x + ob.unitW / 2, fy = baseY - ob.h - 3;
+            for (var p = 0; p < 5; p++) {
+              var a = (p / 5) * Math.PI * 2;
+              ctx.beginPath(); ctx.arc(fx + Math.cos(a) * 4.4, fy + Math.sin(a) * 4.4, 3.1, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = "#ffd54f";
+            ctx.beginPath(); ctx.arc(fx, fy, 2.6, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        function drawBird(ob, t) {
+          var topY = GROUND_Y - ob.alt - ob.h;
+          var cx = ob.x + ob.w / 2, cy = topY + ob.h / 2 + 2;
+          var flap = Math.sin(t * 14 + ob.flapSeed) * 12;
+          ctx.save();
+          ctx.translate(cx, cy);
+          // wings
+          ctx.fillStyle = "#7a6a58";
+          ctx.beginPath();
+          ctx.moveTo(-4, 0);
+          ctx.quadraticCurveTo(-18, -10 - flap, -30, -6 - flap * 1.5);
+          ctx.quadraticCurveTo(-16, 2, -4, 4);
+          ctx.closePath(); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(6, 0);
+          ctx.quadraticCurveTo(18, -12 - flap, 30, -8 - flap * 1.5);
+          ctx.quadraticCurveTo(16, 2, 6, 4);
+          ctx.closePath(); ctx.fill();
+          // body
+          ctx.fillStyle = "#8d7b66";
+          ctx.beginPath(); ctx.ellipse(0, 1, 17, 8.5, 0, 0, Math.PI * 2); ctx.fill();
+          // head + beak (facing left, toward the dino)
+          ctx.beginPath(); ctx.arc(-15, -3, 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#e8a13c";
+          ctx.beginPath();
+          ctx.moveTo(-20, -4); ctx.lineTo(-30, -1); ctx.lineTo(-20, 1.5);
+          ctx.closePath(); ctx.fill();
+          // tail feathers
+          ctx.fillStyle = "#7a6a58";
+          ctx.beginPath();
+          ctx.moveTo(15, -1); ctx.lineTo(25, -6); ctx.lineTo(24, 2); ctx.lineTo(26, 5); ctx.lineTo(15, 4);
+          ctx.closePath(); ctx.fill();
+          // eye
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.arc(-16.5, -4.5, 2.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#26221c";
+          ctx.beginPath(); ctx.arc(-17.2, -4.5, 1.2, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        function drawDino(t) {
+          var feetY = GROUND_Y - dino.y;
+          var duck = dino.ducking && dino.y === 0;
+          var airborne = dino.y > 0;
+          ctx.save();
+          ctx.translate(dino.x, feetY);
+          if (state === STATE.OVER) {
+            deadTilt = Math.min(deadTilt + 0.06, 0.5);
+            ctx.translate(20, 0);
+            ctx.rotate(deadTilt);
+            ctx.translate(-20, 0);
+          }
+
+          var body = "#4a4238";       // warm dark silhouette
+          var belly = "#8a7a63";
+          var legSwing = airborne ? 0 : Math.sin(runPhase) * 9;
+          var legSwing2 = airborne ? 0 : Math.sin(runPhase + Math.PI) * 9;
+
+          ctx.fillStyle = body;
+          ctx.strokeStyle = body;
+
+          if (!duck) {
+            /* ----- standing / running pose ----- */
+            // tail
+            ctx.beginPath();
+            ctx.moveTo(6, -34);
+            ctx.quadraticCurveTo(-16, -30, -22, -14);
+            ctx.quadraticCurveTo(-8, -18, 4, -20);
+            ctx.closePath(); ctx.fill();
+            // legs
+            ctx.lineWidth = 7; ctx.lineCap = "round";
+            if (airborne) {
+              ctx.beginPath(); ctx.moveTo(22, -16); ctx.lineTo(30, -4); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(36, -16); ctx.lineTo(46, -7); ctx.stroke();
+            } else {
+              ctx.beginPath(); ctx.moveTo(22, -16); ctx.lineTo(22 + legSwing, -1); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(38, -16); ctx.lineTo(38 + legSwing2, -1); ctx.stroke();
+            }
+            // body
+            ctx.beginPath(); ctx.ellipse(28, -34, 21, 17, -0.12, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = belly;
+            ctx.beginPath(); ctx.ellipse(32, -28, 13, 9.5, -0.12, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = body;
+            // neck + head
+            ctx.beginPath(); ctx.ellipse(46, -52, 10, 12, 0.25, 0, Math.PI * 2); ctx.fill();
+            rr(40, -70, 30, 22, 9); ctx.fill();
+            rr(58, -62, 14, 11, 5); ctx.fill();   // snout
+            // tiny arm
+            ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.moveTo(42, -38); ctx.lineTo(50, -32); ctx.stroke();
+            // back spikes
+            ctx.beginPath();
+            ctx.moveTo(12, -47); ctx.lineTo(17, -55); ctx.lineTo(21, -47);
+            ctx.moveTo(22, -50); ctx.lineTo(27, -58); ctx.lineTo(31, -49);
+            ctx.closePath(); ctx.fill();
+          } else {
+            /* ----- ducking pose: long and low ----- */
+            // tail raised
+            ctx.beginPath();
+            ctx.moveTo(8, -26);
+            ctx.quadraticCurveTo(-14, -34, -24, -40);
+            ctx.quadraticCurveTo(-10, -18, 6, -16);
+            ctx.closePath(); ctx.fill();
+            // legs tucked, shuffling
+            ctx.lineWidth = 7; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(26, -12); ctx.lineTo(26 + legSwing, -1); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(46, -12); ctx.lineTo(46 + legSwing2, -1); ctx.stroke();
+            // long body
+            ctx.beginPath(); ctx.ellipse(38, -24, 32, 13, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = belly;
+            ctx.beginPath(); ctx.ellipse(42, -19, 22, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = body;
+            // head stretched forward, low
+            rr(58, -38, 30, 19, 8); ctx.fill();
+            rr(78, -32, 13, 9, 4); ctx.fill();
+            ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.moveTo(56, -22); ctx.lineTo(63, -16); ctx.stroke();
+            // back spikes
+            ctx.beginPath();
+            ctx.moveTo(16, -33); ctx.lineTo(21, -41); ctx.lineTo(25, -33);
+            ctx.moveTo(28, -35); ctx.lineTo(33, -43); ctx.lineTo(37, -34);
+            ctx.closePath(); ctx.fill();
+          }
+
+          // eye (X when dead)
+          var eyeX = duck ? 70 : 55, eyeY = duck ? -31 : -61;
+          if (state === STATE.OVER) {
+            ctx.strokeStyle = "#fdf6e3";
+            ctx.lineWidth = 2.2; ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(eyeX - 3.4, eyeY - 3.4); ctx.lineTo(eyeX + 3.4, eyeY + 3.4);
+            ctx.moveTo(eyeX + 3.4, eyeY - 3.4); ctx.lineTo(eyeX - 3.4, eyeY + 3.4);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = "#fdf6e3";
+            ctx.beginPath(); ctx.arc(eyeX, eyeY, 4.6, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#26221c";
+            ctx.beginPath(); ctx.arc(eyeX + 1.4, eyeY, 2.3, 0, Math.PI * 2); ctx.fill();
+          }
+          // cheek blush
+          if (state !== STATE.OVER) {
+            ctx.fillStyle = "rgba(255, 138, 128, .5)";
+            ctx.beginPath(); ctx.arc(duck ? 62 : 47, duck ? -24 : -53, 3.6, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        function drawDust() {
+          for (var i = 0; i < dust.length; i++) {
+            var p = dust[i];
+            var a = 1 - p.life / p.maxLife;
+            ctx.fillStyle = "rgba(196, 154, 92, " + (a * 0.5).toFixed(3) + ")";
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        function drawFloaters() {
+          for (var i = 0; i < floaters.length; i++) {
+            var f = floaters[i];
+            ctx.save();
+            ctx.globalAlpha = Math.max(f.life, 0);
+            ctx.font = "900 30px Orbitron, 'Inter', sans-serif";
+            ctx.fillStyle = "#e07b39";
+            ctx.strokeStyle = "rgba(255,250,240,.9)";
+            ctx.lineWidth = 5;
+            ctx.strokeText(f.text, f.x, f.y);
+            ctx.fillText(f.text, f.x, f.y);
+            ctx.restore();
+          }
+        }
+
+        function draw(t) {
+          drawSky();
+          drawSun();
+          for (var i = 0; i < clouds.length; i++) drawCloud(clouds[i]);
+          drawDunes();
+          drawGround();
+          drawDust();
+          for (var o = 0; o < obstacles.length; o++) {
+            if (obstacles[o].kind === "cactus") drawCactus(obstacles[o]);
+            else drawBird(obstacles[o], t);
+          }
+          drawDino(t);
+          drawFloaters();
+          if (state === STATE.READY) {
+            // idle bobbing hint text drawn softly on the ground area
+            ctx.save();
+            ctx.font = "600 15px 'Inter', sans-serif";
+            ctx.fillStyle = "rgba(90, 74, 44, .75)";
+            ctx.textAlign = "center";
+            ctx.fillText("Tekan SPASI atau ketuk layar untuk mulai berlari", W / 2, GROUND_Y + 38);
+            ctx.restore();
+          }
+        }
+
+        /* ================= Main loop ================= */
+        var lastTime = 0;
+        function loop(ts) {
+          var t = ts / 1000;
+          var dt = Math.min(t - (lastTime || t), 0.033);
+          lastTime = t;
+          update(dt);
+          draw(t);
+          requestAnimationFrame(loop);
+        }
+        renderHud();
+        requestAnimationFrame(loop);
+
+        /* ================= Input ================= */
+        function isGameKey(e) {
+          return e.code === "Space" || e.code === "ArrowUp" || e.code === "ArrowDown" ||
+                 e.code === "KeyW" || e.code === "KeyS";
+        }
+        document.addEventListener("keydown", function (e) {
+          if (!isGameKey(e)) return;
+          // don't hijack keys when a button has focus and user presses space to click it
+          if (e.code === "Space" && document.activeElement && document.activeElement.tagName === "BUTTON" && state !== STATE.PLAYING) return;
+          e.preventDefault();
+          ensureAudio();
+          if (e.repeat) return;
+          if (e.code === "ArrowDown" || e.code === "KeyS") { setDuck(true); return; }
+          if (state === STATE.OVER) { startGame(); jump(); return; }
+          jump();
+        });
+        document.addEventListener("keyup", function (e) {
+          if (e.code === "ArrowDown" || e.code === "KeyS") setDuck(false);
+        });
+
+        canvas.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          ensureAudio();
+          if (state === STATE.OVER) return;
+          jump();
+        });
+
+        document.getElementById("startBtn").addEventListener("click", function () {
+          startGame(); jump();
+        });
+        document.getElementById("againBtn").addEventListener("click", function () {
+          startGame();
+        });
+
+        // Touch buttons (mobile)
+        var jumpBtn = document.getElementById("jumpBtn");
+        var duckBtn = document.getElementById("duckBtn");
+        jumpBtn.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          jumpBtn.classList.add("pressed");
+          ensureAudio();
+          if (state === STATE.OVER) { startGame(); return; }
+          jump();
+        });
+        jumpBtn.addEventListener("pointerup", function () { jumpBtn.classList.remove("pressed"); });
+        jumpBtn.addEventListener("pointerleave", function () { jumpBtn.classList.remove("pressed"); });
+        jumpBtn.addEventListener("pointercancel", function () { jumpBtn.classList.remove("pressed"); });
+
+        duckBtn.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          duckBtn.classList.add("pressed");
+          ensureAudio();
+          if (state === STATE.READY) startGame();
+          setDuck(true);
+        });
+        function duckRelease() { duckBtn.classList.remove("pressed"); setDuck(false); }
+        duckBtn.addEventListener("pointerup", duckRelease);
+        duckBtn.addEventListener("pointerleave", duckRelease);
+        duckBtn.addEventListener("pointercancel", duckRelease);
+
+        // Losing focus mid-run: stop ducking so the dino doesn't get stuck low
+        window.addEventListener("blur", function () { dino.ducking = false; });
+      })();
+    </script>
+  </body>
+</html>
