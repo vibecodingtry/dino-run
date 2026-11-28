@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <title>Dino Run — Game</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -354,7 +355,7 @@
   <body>
     <div class="wrap">
       <header class="top">
-        <a class="back-link" href="https://vibecodingtry.github.io/" aria-label="Kembali ke semua game">
+        <a class="back-link" href="index.html" aria-label="Kembali ke semua game">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
           Semua Game
         </a>
@@ -388,6 +389,10 @@
           <button class="icon-btn" id="soundBtn" type="button" aria-label="Matikan suara" aria-pressed="true">
             <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.2 6a9 9 0 0 1 0 12"/></svg>
             <svg id="soundOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9l6 6M22 9l-6 6"/></svg>
+          </button>
+          <button class="icon-btn" id="musicBtn" type="button" aria-label="Matikan musik" aria-pressed="true">
+            <svg id="musicOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <svg id="musicOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M3 3l18 18"/></svg>
           </button>
         </div>
 
@@ -539,7 +544,109 @@
           document.getElementById("soundOffIcon").style.display = soundOn ? "none" : "";
           soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
           soundBtn.setAttribute("aria-label", soundOn ? "Matikan suara" : "Nyalakan suara");
-          if (soundOn) { ensureAudio(); sndMile(); }
+          if (soundOn) { ensureAudio(); sndMile(); if (state === STATE.PLAYING) startMusic(); }
+          else { stopMusic(); }
+        });
+
+        /* ================= Background music (original chiptune, WebAudio) =================
+           A playful desert melody composed for this game — square-wave lead
+           with a soft echo bounce over a triangle bass line. No audio files. */
+        var MUSIC_BPM = 132;
+        var STEP_DUR = 60 / MUSIC_BPM / 2;   // eighth notes
+        // 32 eighth-note steps (4 bars), MIDI note numbers, 0 = rest
+        var LEAD = [
+          72, 76, 79, 76,  81, 79, 76, 74,
+          72, 76, 79, 81,  79, 76, 74, 76,
+          72, 76, 79, 76,  81, 79, 81, 84,
+          83, 79, 81, 79,  76, 74, 72, 0
+        ];
+        var BASS_ROOTS = [48, 53, 48, 55];   // C3, F3, C3, G3 — one per bar
+        var musicMuted = false;
+        var musicPlaying = false;
+        var musicTimer = null;
+        var musicStep = 0;
+        var musicNextTime = 0;
+        var musicGain = null;
+        var musicWasPlaying = false;
+
+        function midiFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+        function ensureMusicGain() {
+          if (!audioCtx) return false;
+          if (!musicGain) {
+            musicGain = audioCtx.createGain();
+            musicGain.gain.value = 0.42;   // quiet background level
+            musicGain.connect(audioCtx.destination);
+          }
+          return true;
+        }
+        function musicNote(freq, t, dur, type, vol) {
+          var osc = audioCtx.createOscillator();
+          var g = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(g); g.connect(musicGain);
+          osc.start(t); osc.stop(t + dur + 0.02);
+        }
+        function scheduleStep(step, t) {
+          var lead = LEAD[step % LEAD.length];
+          if (lead) {
+            var f = midiFreq(lead);
+            musicNote(f, t, STEP_DUR * 0.92, "square", 0.13);
+            // soft echo a half-step later for a bouncy, playful feel
+            musicNote(f, t + STEP_DUR * 0.5, STEP_DUR * 0.5, "square", 0.045);
+          }
+          if (step % 2 === 0) {   // bass on quarter notes, octave bounce
+            var bar = Math.floor(step / 8) % BASS_ROOTS.length;
+            var root = BASS_ROOTS[bar] - 12;
+            if (step % 4 === 2) root += 12;
+            musicNote(midiFreq(root), t, STEP_DUR * 1.8, "triangle", 0.20);
+          }
+        }
+        function musicTick() {
+          if (!audioCtx || !musicPlaying) return;
+          while (musicNextTime < audioCtx.currentTime + 0.25) {
+            scheduleStep(musicStep, musicNextTime);
+            musicNextTime += STEP_DUR;
+            musicStep++;
+          }
+        }
+        function startMusic() {
+          if (musicPlaying || musicMuted || !soundOn) return;
+          ensureAudio();
+          if (!ensureMusicGain()) return;
+          musicPlaying = true;
+          musicStep = 0;
+          musicNextTime = audioCtx.currentTime + 0.06;
+          musicTimer = setInterval(musicTick, 90);
+        }
+        function stopMusic() {
+          musicPlaying = false;
+          if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+        }
+
+        var musicBtn = document.getElementById("musicBtn");
+        musicBtn.addEventListener("click", function () {
+          musicMuted = !musicMuted;
+          document.getElementById("musicOnIcon").style.display = musicMuted ? "none" : "";
+          document.getElementById("musicOffIcon").style.display = musicMuted ? "" : "none";
+          musicBtn.setAttribute("aria-pressed", musicMuted ? "false" : "true");
+          musicBtn.setAttribute("aria-label", musicMuted ? "Nyalakan musik" : "Matikan musik");
+          if (musicMuted) { stopMusic(); }
+          else if (state === STATE.PLAYING) { startMusic(); }
+        });
+
+        // Music pauses with the page: hidden tab = silent, visible again = resume mid-run
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) {
+            musicWasPlaying = musicPlaying;
+            stopMusic();
+          } else if (musicWasPlaying && state === STATE.PLAYING) {
+            musicWasPlaying = false;
+            startMusic();
+          }
         });
 
         /* ================= Game state ================= */
@@ -640,6 +747,7 @@
           state = STATE.PLAYING;
           startOverlay.hidden = true;
           overOverlay.hidden = true;
+          startMusic();
         }
         function jump() {
           if (state === STATE.READY) { startGame(); return; }
@@ -656,6 +764,7 @@
         }
         function gameOver() {
           state = STATE.OVER;
+          stopMusic();
           sndCrash();
           var isNewBest = score > best;
           if (isNewBest) { best = Math.floor(score); saveBest(best); }
